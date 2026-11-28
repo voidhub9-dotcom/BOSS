@@ -361,7 +361,7 @@ local Farm = (function()
 
 local PhysicsService = game:GetService("PhysicsService")
 
-local farmOpts = { farm = false, speed = 150, sellAt = 5, minValue = 1, ignoreMonsters = false, skipUpper = false, moveMode = "Velocity" }
+local farmOpts = { farm = false, speed = 150, sellAt = 5, minValue = 1, ignoreMonsters = false, skipUpper = false, moveMode = "Instant" }
 local FarmInfo = { State = "Idle", Zone = "lower", Collected = 0, Sold = 0, LastFail = nil, StuckAt = nil }
 local Nav = { Token = 0, Monsters = {}, Doors = {}, Machines = {} }
 local farmReport = function(text) end
@@ -2275,7 +2275,7 @@ local started, startupError = pcall(function()
                 notify("Auto farm off")
             end
         end})
-    farmSection:Dropdown({Text = "Movement mode", Options = { "Velocity", "Instant", "Glide" }, Default = "Velocity",
+    farmSection:Dropdown({Text = "Movement mode", Options = { "Instant", "Velocity", "Glide" }, Default = "Instant",
 Callback = function(v) farmOpts.moveMode = asString(v) or farmOpts.moveMode end})
         farmSection:Slider({Text = "Travel speed", Min = 60, Max = 250, Default = 150, Decimals = 0,
         Suffix = " studs/s", Callback = function(v) farmOpts.speed = v end})
