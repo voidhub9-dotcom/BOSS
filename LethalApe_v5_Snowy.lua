@@ -361,7 +361,7 @@ local Farm = (function()
 
 local PhysicsService = game:GetService("PhysicsService")
 
-local farmOpts = { farm = false, speed = 150, sellAt = 5, minValue = 1, ignoreMonsters = false, skipUpper = false }
+local farmOpts = { farm = false, speed = 150, sellAt = 5, minValue = 1, ignoreMonsters = false, skipUpper = false, moveMode = "Velocity" }
 local FarmInfo = { State = "Idle", Zone = "lower", Collected = 0, Sold = 0, LastFail = nil, StuckAt = nil }
 local Nav = { Token = 0, Monsters = {}, Doors = {}, Machines = {} }
 local farmReport = function(text) end
@@ -708,11 +708,26 @@ local function glideTo(goal, speed, token, avoid)
             end
         end
         local direction = goal - root.Position
-        local step = math.min(direction.Magnitude, speed * dt)
-        local nextPosition = root.Position + direction.Unit * step
         local flat = Vector3.new(direction.X, 0, direction.Z)
-        root.CFrame = flat.Magnitude > 0.01 and CFrame.lookAt(nextPosition, nextPosition + flat) or CFrame.new(nextPosition)
-        root.AssemblyLinearVelocity = Vector3.zero
+        local mode = farmOpts.moveMode
+        if mode == "Instant" then
+            root.CFrame = flat.Magnitude > 0.01 and CFrame.lookAt(goal, goal + flat) or CFrame.new(goal)
+            root.AssemblyLinearVelocity = Vector3.zero
+        elseif mode == "Velocity" then
+            root.AssemblyLinearVelocity = direction.Unit * math.min(speed, direction.Magnitude / math.max(dt, 1 / 60))
+            if flat.Magnitude > 0.01 then
+                root.CFrame = CFrame.lookAt(root.Position, root.Position + flat)
+            end
+        else
+            local step = math.min(direction.Magnitude, speed * dt)
+            local nextPosition = root.Position + direction.Unit * step
+            root.CFrame = flat.Magnitude > 0.01 and CFrame.lookAt(nextPosition, nextPosition + flat) or CFrame.new(nextPosition)
+            root.AssemblyLinearVelocity = Vector3.zero
+        end
+    end
+    if farmOpts.moveMode == "Velocity" then
+        local _, live = localHumanoid()
+        if live then live.AssemblyLinearVelocity = Vector3.zero end
     end
     return true
 end
@@ -2260,7 +2275,9 @@ local started, startupError = pcall(function()
                 notify("Auto farm off")
             end
         end})
-    farmSection:Slider({Text = "Travel speed", Min = 60, Max = 250, Default = 150, Decimals = 0,
+    farmSection:Dropdown({Text = "Movement mode", Options = { "Velocity", "Instant", "Glide" }, Default = "Velocity",
+Callback = function(v) farmOpts.moveMode = asString(v) or farmOpts.moveMode end})
+        farmSection:Slider({Text = "Travel speed", Min = 60, Max = 250, Default = 150, Decimals = 0,
         Suffix = " studs/s", Callback = function(v) farmOpts.speed = v end})
     farmSection:Slider({Text = "Sell when holding", Min = 1, Max = 30, Default = 5, Decimals = 0,
         Suffix = " scraps", Callback = function(v) farmOpts.sellAt = v end})
