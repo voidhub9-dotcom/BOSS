@@ -14,7 +14,7 @@ local OkloUI = loadfile("Oklo UI Lib/OkloUI.luau")()
 or load it from GitHub
 
 ```lua
-local OkloUI = loadstring(request({ Url = "https://raw.githubusercontent.com/okdude42/main-scripts/main/oklo-uilib/OkloUI.luau", Method = "GET" }).Body)()
+local OkloUI = loadstring(request({ Url = "https://raw.githubusercontent.com/voidhub9-dotcom/BOSS/main/OkloUI.luau.txt", Method = "GET" }).Body)()
 ```
 
 ## making a window

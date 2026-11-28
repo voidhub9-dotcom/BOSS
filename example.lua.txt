@@ -1,5 +1,5 @@
 
-local OkloUI = loadstring(request({ Url = "https://raw.githubusercontent.com/okdude42/main-scripts/main/oklo-uilib/OkloUI.luau", Method = "GET" }).Body)()
+local OkloUI = loadstring(request({ Url = "https://raw.githubusercontent.com/voidhub9-dotcom/BOSS/main/OkloUI.luau.txt", Method = "GET" }).Body)()
 
 local function run()
     local ui = OkloUI.new({
