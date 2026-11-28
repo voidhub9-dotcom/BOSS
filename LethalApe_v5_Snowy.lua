@@ -12,6 +12,7 @@ local HttpService = game:GetService("HttpService")
 local PathfindingService = game:GetService("PathfindingService")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 local Workspace = workspace
 local LocalPlayer = Players.LocalPlayer
 
@@ -98,15 +99,17 @@ local function isPlayerCharacter(model)
 end
 
 local function monsterModels(limit)
-
-    return scan(workspace, function(object)
-        return object:IsA("Model") and object.Parent == workspace
-            and not isPlayerCharacter(object)
-            and not matches(object.Name, { "starter", "mannequin", "dummy" })
-            and object:FindFirstChildOfClass("Humanoid") ~= nil
-    end, limit)
+    local found, seen = {}, {}
+    for _, part in ipairs(CollectionService:GetTagged("dangersource")) do
+        local model = part:FindFirstAncestorOfClass("Model")
+        if model and not seen[model] and model:IsDescendantOf(workspace) and not isPlayerCharacter(model) then
+            seen[model] = true
+            found[#found + 1] = model
+            if limit and #found >= limit then break end
+        end
+    end
+    return found
 end
-
 local function coinPrompts(limit)
 
     return scan(workspace, function(object)
@@ -1362,10 +1365,19 @@ local function useItem(key)
     local humanoid, _, character = localHumanoid()
     if not humanoid then return false end
     local name = ItemNames[key]
-    local tool = character:FindFirstChild(name)
+    local function findTool(container)
+        if not container then return nil end
+        for _, item in ipairs(container:GetChildren()) do
+            if item:IsA("Tool") and (item:GetAttribute("ShopItemKey") == key or item.Name == name
+                or string.sub(item.Name, 1, #name + 2) == name .. " x") then
+                return item
+            end
+        end
+        return nil
+    end
+    local tool = findTool(character)
     if not tool then
-        local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
-        tool = backpack and backpack:FindFirstChild(name)
+        tool = findTool(LocalPlayer:FindFirstChildOfClass("Backpack"))
         if tool then
             humanoid:EquipTool(tool)
             task.wait(0.15)
@@ -1632,8 +1644,9 @@ fxLoop("alerts", 0.3, function()
     if not fx.alert then return end
     local _, myRoot = localHumanoid()
     if not myRoot then return end
-    for _, root in ipairs(Nav.Monsters) do
-        if root.Parent and (root.Position - myRoot.Position).Magnitude < fx.alertRadius
+    for _, root in ipairs(CollectionService:GetTagged("dangersource")) do
+        if root:IsA("BasePart") and root.Parent and root:IsDescendantOf(Workspace)
+            and (root.Position - myRoot.Position).Magnitude < fx.alertRadius
             and os.clock() - (AlertTimes[root] or 0) > 6 then
             AlertTimes[root] = os.clock()
             farmReport(string.format("Monster nearby: %s is %d studs away", root.Parent.Name,
@@ -2216,6 +2229,7 @@ local function claimReward(name)
     if not root then return false, "no living character" end
     if type(firetouchinterest) ~= "function" then return false, "this executor has no firetouchinterest" end
     local before = coinsNow()
+    local attributesBefore = LocalPlayer:GetAttributes()
     local ok, failure = pcall(function()
         firetouchinterest(root, part, 0)
         task.wait(0.15)
@@ -2227,7 +2241,14 @@ local function claimReward(name)
     if before and after and after > before then
         return true, string.format("%s paid: Coins %d -> %d", name, before, after)
     end
-    return false, name .. " touched, Coins unchanged (already claimed, not eligible, or not touch-driven)"
+    local changed = {}
+    for key, value in pairs(LocalPlayer:GetAttributes()) do
+        if attributesBefore[key] ~= value then changed[#changed + 1] = key .. "=" .. tostring(value) end
+    end
+    if #changed > 0 then
+        return true, name .. " changed: " .. table.concat(changed, ", ")
+    end
+    return false, name .. " touched, nothing changed (already claimed, not eligible, or not touch-driven)"
 end
 
 local started, startupError = pcall(function()
